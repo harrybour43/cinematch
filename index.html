@@ -1,0 +1,714 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>CineMatch - Ultimate Edition (Live Sheets)</title>
+    <style>
+        :root {
+            --primary: #d4af37; --bg: #0a0a0a; --card: #111; --text: #ffffff;
+            --overlay: rgba(0, 0, 0, 0.95); --heart: #ff3b30; --block: #ff9500;
+            --auto: #32d74b; --film-bg: #050505;
+        }
+
+        body, html {
+            margin: 0; padding: 0; background-color: var(--bg); color: var(--text);
+            font-family: 'Helvetica Neue', Arial, sans-serif; height: 100dvh; overflow: hidden;
+            display: flex; flex-direction: column;
+        }
+
+        .hidden { display: none !important; }
+        .btn-primary { background: var(--primary); color: #000; border: none; padding: 12px 20px; border-radius: 6px; font-weight: bold; cursor: pointer; width: 100%; font-size: 16px; margin-top: 10px; }
+        .btn-secondary { background: transparent; color: var(--primary); border: 1px solid var(--primary); padding: 12px 20px; border-radius: 6px; cursor: pointer; width: 100%; font-size: 16px; margin-top: 10px; }
+        .btn-google { background: #ffffff; color: #444; border: none; padding: 12px 20px; border-radius: 6px; font-weight: bold; cursor: pointer; width: 100%; font-size: 16px; margin-top: 10px; display: flex; align-items: center; justify-content: center; gap: 10px; }
+        .btn-google::before { content: 'G'; color: #4285F4; font-weight: 900; font-size: 20px; }
+        input { width: 100%; padding: 12px; margin: 8px 0; background: #222; border: 1px solid #444; color: #fff; border-radius: 6px; box-sizing: border-box; }
+
+        header {
+            height: 50px; display: flex; justify-content: space-between; align-items: center;
+            padding: 0 20px; background-color: #111; border-bottom: 1px solid #222; flex-shrink: 0; position: relative; z-index: 900;
+        }
+        .home-icon { font-size: 20px; cursor: pointer; user-select: none; font-weight: bold; color: var(--primary); }
+        .hamburger-icon { font-size: 28px; color: var(--primary); cursor: pointer; user-select: none; }
+        .timer-container { width: 100%; height: 4px; background-color: #222; flex-shrink: 0; }
+        .timer-bar { height: 100%; background-color: var(--primary); width: 100%; transition: width 1s linear; }
+
+        .dropdown-menu {
+            display: none; position: absolute; top: 55px; right: 10px; background-color: var(--card);
+            border: 1px solid #333; border-radius: 8px; width: 250px; box-shadow: 0 5px 20px rgba(0,0,0,0.8); flex-direction: column; overflow: hidden;
+        }
+        .dropdown-menu.show { display: flex; }
+        .dropdown-menu button { background: none; border: none; color: var(--text); padding: 15px; text-align: left; cursor: pointer; border-bottom: 1px solid #222; font-size: 14px; }
+        .dropdown-menu button:hover { background-color: #222; color: var(--primary); }
+
+        .arena { flex-grow: 1; display: flex; flex-direction: column; position: relative; box-sizing: border-box; overflow: hidden; background-color: var(--film-bg); }
+        .arena::before, .arena::after { content: ''; position: absolute; top: 0; bottom: 0; width: 25px; background-image: radial-gradient(#fff 30%, transparent 35%); background-size: 25px 40px; background-position: center; z-index: 1; opacity: 0.15; }
+        .arena::before { left: 0; border-right: 1px solid #222; }
+        .arena::after { right: 0; border-left: 1px solid #222; }
+        .film-container { display: flex; flex-direction: column; gap: 15px; padding: 15px 40px; flex-grow: 1; justify-content: center; position: relative; z-index: 2; height: 100%; box-sizing: border-box; }
+        
+        .card { flex: 1; background-color: var(--card); border-radius: 8px; overflow: hidden; position: relative; cursor: pointer; border: 2px solid #333; transition: transform 0.2s, filter 0.5s ease-in-out; min-height: 0; margin: 0 auto; aspect-ratio: 2 / 3; width: 100%; max-width: 400px; }
+        .card.selected { border-color: var(--primary); transform: scale(0.98); box-shadow: 0 0 15px var(--primary); }
+        .card.auto-win { border-color: var(--auto); transform: scale(0.98); box-shadow: 0 0 15px var(--auto); }
+        .card.burned { filter: grayscale(100%) sepia(80%) hue-rotate(340deg) saturate(400%) brightness(0.3) contrast(200%); pointer-events: none; }
+        .card.burned::after { content: ''; position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: radial-gradient(circle, transparent 40%, rgba(0,0,0,0.8) 100%); }
+        .card-img { width: 100%; height: 100%; object-fit: cover; object-position: center; }
+        
+        .card-info { position: absolute; bottom: 0; left: 0; width: 100%; padding: 40px 10px 15px; box-sizing: border-box; background: linear-gradient(to top, rgba(0,0,0,0.95) 0%, rgba(0,0,0,0.7) 60%, transparent 100%); pointer-events: none; display: flex; flex-direction: column; justify-content: flex-end; }
+        .name-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; pointer-events: auto; }
+        .action-btn { font-size: 22px; cursor: pointer; text-shadow: 0 2px 4px rgba(0,0,0,0.8); padding: 0 5px; user-select: none; }
+        .fav-btn { color: var(--heart); }
+        .block-btn { color: var(--block); }
+        .action-btn.empty { color: #ffffff; opacity: 0.5; filter: grayscale(100%); }
+        .movie-title { font-size: 16px; font-weight: bold; color: var(--primary); text-align: center; margin: 0; line-height: 1.1; flex-grow: 1; }
+        .card-info p { margin: 4px 0 0 0; color: #ccc; font-size: 11px; text-align: center; }
+
+        .vs-badge { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 40px; height: 40px; border-radius: 50%; background-color: var(--bg); border: 2px solid var(--primary); color: var(--primary); display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 12px; z-index: 10; box-shadow: 0 0 10px rgba(0,0,0,0.8); pointer-events: none; transition: 0.3s; }
+        .vs-badge.auto { border-color: var(--auto); color: var(--auto); font-size: 10px; background-color: #111; }
+
+        .scroll-view { display: none; flex-grow: 1; width: 100%; padding: 15px; box-sizing: border-box; overflow-y: auto; }
+        .filter-controls { display: flex; gap: 10px; margin-bottom: 15px; }
+        .filter-select { flex: 1; background: #222; color: #fff; border: 1px solid #444; padding: 8px; border-radius: 5px; }
+        table { width: 100%; border-collapse: collapse; background-color: var(--card); border-radius: 8px; }
+        th, td { padding: 10px; text-align: left; border-bottom: 1px solid #222; font-size: 12px; }
+        th { color: var(--primary); text-transform: uppercase; font-size: 10px; }
+        .remove-btn { background: #333; color: #fff; border: none; padding: 4px 8px; border-radius: 4px; cursor: pointer; font-size: 10px; }
+
+        .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background-color: var(--overlay); z-index: 3000; align-items: center; justify-content: center; padding: 20px; box-sizing: border-box; flex-direction: column; }
+        .auth-card { background: var(--card); padding: 30px; border-radius: 12px; width: 100%; max-width: 350px; border: 1px solid #333; position: relative; }
+        .close-modal { position: absolute; top: 10px; right: 15px; color: #888; font-size: 24px; background: none; border: none; cursor: pointer; }
+
+        #onboardingView { flex-grow: 1; display: none; flex-direction: column; padding: 20px; background: var(--bg); overflow-y: auto; z-index: 2500; position: absolute; top:0; left:0; width:100%; height:100%; box-sizing: border-box; }
+        .onboarding-header { text-align: center; margin-bottom: 20px; position: sticky; top: 0; background: var(--bg); padding-bottom: 10px; z-index: 10; border-bottom: 1px solid #333; }
+        .onboarding-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 15px; padding-bottom: 80px; }
+        .ob-movie-card { position: relative; border-radius: 8px; overflow: hidden; border: 2px solid transparent; cursor: pointer; transition: 0.2s; aspect-ratio: 2/3; }
+        .ob-movie-card.selected { border-color: var(--primary); box-shadow: 0 0 15px var(--primary); transform: scale(0.95); }
+        .ob-movie-card img { width: 100%; height: 100%; object-fit: cover; }
+        .ob-movie-card .title { position: absolute; bottom: 0; left: 0; width: 100%; background: rgba(0,0,0,0.8); padding: 8px; font-size: 11px; text-align: center; box-sizing: border-box; color: var(--primary); font-weight: bold; }
+        .ob-footer { position: fixed; bottom: 0; left: 0; width: 100%; padding: 15px 20px; background: #111; border-top: 1px solid #333; display: flex; justify-content: space-between; align-items: center; box-sizing: border-box; z-index: 10; }
+
+        .summary-cards { display: grid; grid-template-columns: 1fr; gap: 15px; margin-top: 20px; }
+        .summary-card { background: #1a1a1a; padding: 25px 20px; border-radius: 8px; border: 1px solid #333; text-align: center; }
+        .summary-label { color: #aaa; font-size: 14px; text-transform: uppercase; margin-bottom: 8px; letter-spacing: 1px; }
+        .summary-value { color: var(--primary); font-size: 24px; font-weight: bold; }
+
+        /* Loader Inicial */
+        #loader { position: fixed; top:0; left:0; width:100%; height:100%; background:var(--bg); z-index: 9999; display: flex; align-items:center; justify-content:center; color: var(--primary); font-size: 20px; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+    <div id="loader">Carregando Acervo Cinematográfico...</div>
+
+    <div class="timer-container"><div class="timer-bar" id="timerBar"></div></div>
+    
+    <header>
+        <div class="home-icon" onclick="showTab('arena')">🎬 CineMatch</div>
+        <div class="hamburger-icon" onclick="toggleMenu(event)">☰</div>
+        <div class="dropdown-menu" id="dropdownMenu">
+            <button onclick="showTab('arena')" style="color: var(--primary); font-weight:bold;">Voltar aos Duelos</button>
+            <button onclick="showTab('ranking')">Rankings Dinâmicos</button>
+            <button onclick="showTab('lealdade')">Rank de Lealdade</button>
+            <button onclick="showTab('prefs')">Identidade Cinematográfica</button>
+            <button onclick="showTab('favs')" style="color: var(--heart);">Filmes Favoritos (♥)</button>
+            <button onclick="showTab('blocked')" style="color: var(--block);">Rejeitados (🚫)</button>
+            <button id="menuAuthBtn" onclick="openAuthModal()" style="color: var(--primary); border-top: 1px solid #333;">Login / Criar Conta</button>
+        </div>
+    </header>
+
+    <div class="arena" id="arenaView">
+        <div class="film-container" id="filmContainer"></div>
+    </div>
+
+    <div class="scroll-view" id="rankingView">
+        <h3 style="color: var(--primary); margin-top: 0; margin-bottom: 10px;" id="rankingTitle">Rankings</h3>
+        <div class="filter-controls" id="filterControls">
+            <select class="filter-select" id="catSelect" onchange="updateSubCategories()">
+                <option value="geral">Geral (Todos)</option>
+                <option value="genre">Por Gênero</option>
+                <option value="director">Por Diretor</option>
+                <option value="country">Por País</option>
+                <option value="decade">Por Década</option>
+            </select>
+            <select class="filter-select" id="subCatSelect" onchange="renderRankingTable()" style="display:none;"></select>
+        </div>
+        <table>
+            <thead id="rankingHead"><tr><th>Pos</th><th>Filme</th><th>Detalhes</th><th>Elo</th></tr></thead>
+            <tbody id="rankingBody"></tbody>
+        </table>
+    </div>
+
+    <div class="scroll-view" id="prefsView">
+        <h3 style="color: var(--primary); margin-top: 0; text-align:center;">Sua Identidade Cinematográfica</h3>
+        <div id="prefsContent"></div>
+    </div>
+
+    <!-- MODAL DE AUTENTICAÇÃO -->
+    <div class="modal-overlay" id="authModal">
+        <div class="auth-card" id="loginCard">
+            <button class="close-modal" onclick="closeAuthModal()">×</button>
+            <h2 style="color: var(--primary); margin-top:0;">Preserve suas Memórias</h2>
+            <p style="font-size:13px; color:#aaa;">Faça login para salvar suas escolhas na nuvem.</p>
+            <button class="btn-google" onclick="CloudAPI.loginGoogle()">Continuar com Google</button>
+            <div style="text-align: center; margin: 15px 0; color: #555;">ou</div>
+            <input type="email" id="emailInput" placeholder="Seu e-mail">
+            <input type="password" id="passInput" placeholder="Sua senha">
+            <button class="btn-primary" onclick="CloudAPI.loginEmail()">Entrar</button>
+            <button class="btn-secondary" onclick="toggleAuthForms()">Criar Conta Nova</button>
+        </div>
+        <div class="auth-card hidden" id="registerCard">
+            <button class="close-modal" onclick="closeAuthModal()">×</button>
+            <h2 style="color: var(--primary); margin-top:0;">Criar Conta</h2>
+            <button class="btn-google" onclick="CloudAPI.loginGoogle()">Registrar com Google</button>
+            <div style="text-align: center; margin: 15px 0; color: #555;">ou</div>
+            <input type="email" id="regEmailInput" placeholder="Seu e-mail">
+            <input type="password" id="regPassInput" placeholder="Crie uma senha">
+            <button class="btn-primary" onclick="CloudAPI.register()">Criar Conta</button>
+            <button class="btn-secondary" onclick="toggleAuthForms()">Já tenho conta</button>
+        </div>
+    </div>
+
+    <!-- TELA DE ONBOARDING -->
+    <div id="onboardingView">
+        <div class="onboarding-header">
+            <h2 style="color: var(--primary); margin:0;">Escolha seus Favoritos</h2>
+            <p style="color: #aaa; font-size: 12px; margin: 5px 0 0;">Tela <span id="obStep">1</span> de <span id="obMaxSteps">10</span><br>Selecione até 10 filmes incríveis.</p>
+        </div>
+        <div class="onboarding-grid" id="obGrid"></div>
+        <div class="ob-footer">
+            <div style="font-size: 14px; font-weight: bold;">Escolhidos: <span id="obCount" style="color: var(--primary);">0</span>/10</div>
+            <button class="btn-primary" style="width: auto; margin:0; padding: 10px 20px;" onclick="nextOnboardingStep()">Próximo >></button>
+        </div>
+    </div>
+
+    <!-- SCRIPT PRINCIPAL E FIREBASE -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+        import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
+        import { getFirestore, doc, setDoc, getDoc } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+
+        // === COLE SUAS CHAVES DO FIREBASE AQUI ===
+        const firebaseConfig = {
+            apiKey: "AIzaSyCGSVsaQdth0CEorJ--OlFdsaoVfTloBVY",
+            authDomain: "cinematch-55da9.firebaseapp.com",
+            projectId: "cinematch-55da9",
+            storageBucket: "cinematch-55da9.firebasestorage.app",
+            messagingSenderId: "C589539498117",
+            appId: "1:589539498117:web:d0c85780d478513892f1ec"
+        };
+        // =========================================
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db_cloud = getFirestore(app);
+
+        // LINK DA PLANILHA GOOGLE SHEETS (CSV)
+        const SHEET_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vSBSUd-RsAzyomKsLm_Bbpur_Yzf7aK8-1eTjobb2t_FMqiv7ukAWkChrgQrfdnH40umQ0Nq9fqa-os/pub?gid=0&single=true&output=csv";
+
+        let dbTemplate = [];
+        let db = [];
+        let currentPair = [];
+        let timerInterval, autoResolveTimer = null;
+        let timeLeft = 60;
+        let isProcessingVote = false, isAutoResolving = false;
+        let activeRankingList = 'geral';
+        let matchCounter = 0; 
+
+        // Parser de CSV robusto (ignora vírgulas dentro de aspas)
+        function parseCSV(str) {
+            let arr = []; let quote = false;
+            for (let row = 0, col = 0, c = 0; c < str.length; c++) {
+                let cc = str[c], nc = str[c+1];
+                arr[row] = arr[row] || []; arr[row][col] = arr[row][col] || '';
+                if (cc == '"' && quote && nc == '"') { arr[row][col] += cc; ++c; continue; }
+                if (cc == '"') { quote = !quote; continue; }
+                if (cc == ',' && !quote) { ++col; continue; }
+                if (cc == '\r' && nc == '\n' && !quote) { ++row; col = 0; ++c; continue; }
+                if (cc == '\n' && !quote) { ++row; col = 0; continue; }
+                if (cc == '\r' && !quote) { ++row; col = 0; continue; }
+                arr[row][col] += cc;
+            }
+            return arr;
+        }
+
+        // 1. CARREGAMENTO DOS DADOS DA PLANILHA
+        async function loadMoviesFromSheet() {
+            try {
+                const response = await fetch(SHEET_URL);
+                const data = await response.text();
+                const rows = parseCSV(data).slice(1); // Remove o cabeçalho
+                
+                dbTemplate = rows.filter(r => r.length >= 6 && r[0].trim() !== "").map((m, i) => {
+                    let title = m[0].trim();
+                    let fallbackImg = `https://placehold.co/400x600/151515/d4af37?text=${encodeURIComponent(title)}`;
+                    return {
+                        id: i + 1,
+                        title: title,
+                        year: parseInt(m[1]) || 0,
+                        director: m[2] ? m[2].trim() : "Desconhecido",
+                        country: m[3] ? m[3].trim() : "-",
+                        genre: m[4] ? m[4].trim() : "-",
+                        img: m[5] ? m[5].trim() : fallbackImg,
+                        elo: 0, matches: 0, wins: 0, favorite: false, blocked: false
+                    };
+                });
+                
+                db = JSON.parse(JSON.stringify(dbTemplate));
+                setupFirebaseAuth(); // Inicia o Firebase APÓS carregar os filmes
+            } catch (e) {
+                alert("Erro ao carregar os filmes da planilha.");
+                console.error(e);
+            }
+        }
+
+        // 2. CONFIGURAÇÃO DO FIREBASE AUTH (Ouvinte de Sessão)
+        function setupFirebaseAuth() {
+            onAuthStateChanged(auth, async (user) => {
+                if (user) {
+                    window.CloudAPI.currentUser = user.uid;
+                    try {
+                        const userDoc = await getDoc(doc(db_cloud, "users", user.uid));
+                        if (userDoc.exists()) {
+                            const cloudDb = userDoc.data().movies;
+                            window.CloudAPI.mergeLocalIntoCloud(cloudDb);
+                        } else {
+                            window.CloudAPI.sync();
+                            window.startOnboarding();
+                        }
+                        window.closeAuthModal();
+                        window.updateMenuAuth();
+                    } catch(e) { console.error("Erro BD:", e); }
+                }
+                
+                // Oculta loader e inicia app
+                document.getElementById('loader').style.display = 'none';
+                if(document.getElementById('onboardingView').style.display !== 'flex') {
+                    window.updateMenuAuth();
+                    window.generateMatchup();
+                }
+            });
+
+            // Se em 2 segundos não achar usuário (é visitante), esconde loader e inicia
+            setTimeout(() => {
+                if(!window.CloudAPI.currentUser && document.getElementById('loader').style.display !== 'none') {
+                    document.getElementById('loader').style.display = 'none';
+                    window.updateMenuAuth();
+                    window.generateMatchup();
+                }
+            }, 2000);
+        }
+
+        // 3. API DA NUVEM (Exportada para o HTML)
+        window.CloudAPI = {
+            currentUser: null,
+            loginEmail: async function() {
+                const em = document.getElementById('emailInput').value;
+                const pwd = document.getElementById('passInput').value;
+                if(!em || !pwd) return alert("Preencha email e senha.");
+                try { await signInWithEmailAndPassword(auth, em, pwd); } 
+                catch(e) { alert("Erro de Login: Verifique suas credenciais."); }
+            },
+            loginGoogle: async function() {
+                const provider = new GoogleAuthProvider();
+                try { await signInWithPopup(auth, provider); } 
+                catch(e) { console.error("Erro Google Auth: ", e); }
+            },
+            register: async function() {
+                const em = document.getElementById('regEmailInput').value;
+                const pwd = document.getElementById('regPassInput').value;
+                if(!em || !pwd) return alert("Preencha dados válidos.");
+                try {
+                    const userCred = await createUserWithEmailAndPassword(auth, em, pwd);
+                    this.currentUser = userCred.user.uid;
+                    window.closeAuthModal();
+                    window.updateMenuAuth();
+                    window.startOnboarding(); 
+                } catch(e) { alert("Erro no Cadastro: " + e.message); }
+            },
+            logout: async function() {
+                await signOut(auth);
+                this.currentUser = null;
+                db = JSON.parse(JSON.stringify(dbTemplate)); 
+                matchCounter = 0;
+                window.updateMenuAuth();
+                window.showTab('arena');
+            },
+            mergeLocalIntoCloud: function(cloudDb) {
+                // Merge usando o 'title' para evitar quebra caso as linhas do Sheets mudem de ordem
+                let mergedDb = JSON.parse(JSON.stringify(dbTemplate));
+                
+                cloudDb.forEach(c => {
+                    let local = mergedDb.find(x => x.title === c.title);
+                    if (local) {
+                        // Traz o histórico da nuvem
+                        local.matches = c.matches || 0;
+                        local.wins = c.wins || 0;
+                        local.elo = c.elo || 0;
+                        local.favorite = c.favorite || false;
+                        local.blocked = c.blocked || false;
+                        
+                        // Se o visitante tinha jogado algo, soma!
+                        let visitorData = db.find(v => v.title === c.title);
+                        if(visitorData && visitorData.matches > 0) {
+                            local.matches += visitorData.matches;
+                            local.wins += visitorData.wins;
+                            local.elo = ((local.elo + visitorData.elo) / 2);
+                            local.favorite = local.favorite || visitorData.favorite;
+                            local.blocked = local.blocked || visitorData.blocked;
+                        }
+                    }
+                });
+                db = mergedDb;
+                this.sync();
+            },
+            sync: async function() {
+                if(!this.currentUser) return;
+                try { await setDoc(doc(db_cloud, "users", this.currentUser), { movies: db }); } 
+                catch(e) { console.error("Erro ao salvar:", e); }
+            }
+        };
+
+        // 4. FUNÇÕES DA INTERFACE & ONBOARDING
+        window.openAuthModal = () => { document.getElementById('authModal').style.display = 'flex'; }
+        window.closeAuthModal = () => { document.getElementById('authModal').style.display = 'none'; window.resetTimer(); }
+        window.toggleAuthForms = () => { document.getElementById('loginCard').classList.toggle('hidden'); document.getElementById('registerCard').classList.toggle('hidden'); }
+        window.updateMenuAuth = () => {
+            const btn = document.getElementById('menuAuthBtn');
+            if(window.CloudAPI.currentUser) {
+                btn.innerText = "Sair da Conta (Nuvem)";
+                btn.onclick = () => window.CloudAPI.logout();
+                btn.style.color = "#aaa";
+            } else {
+                btn.innerText = "Login / Criar Conta";
+                btn.onclick = window.openAuthModal;
+                btn.style.color = "var(--primary)";
+            }
+        }
+
+        let obStep = 1, obSelected = [], obPool = [], maxObSteps = 10;
+        window.startOnboarding = () => {
+            document.getElementById('onboardingView').style.display = 'flex';
+            obStep = 1; obSelected = [];
+            obPool = [...db].sort(() => 0.5 - Math.random());
+            maxObSteps = Math.min(10, Math.ceil(obPool.length / 10)); // Adapta se tiver menos de 100 filmes
+            document.getElementById('obMaxSteps').innerText = maxObSteps;
+            window.renderObStep();
+        }
+        window.renderObStep = () => {
+            document.getElementById('obStep').innerText = obStep;
+            const grid = document.getElementById('obGrid');
+            grid.innerHTML = '';
+            let chunk = obPool.slice((obStep - 1) * 10, obStep * 10);
+            chunk.forEach(m => {
+                let sel = obSelected.includes(m.id) ? 'selected' : '';
+                grid.innerHTML += `<div class="ob-movie-card ${sel}" onclick="toggleObMovie(${m.id}, this)"><img src="${m.img}"><div class="title">${m.title}</div></div>`;
+            });
+        }
+        window.toggleObMovie = (id, el) => {
+            let i = obSelected.indexOf(id);
+            if(i > -1) { obSelected.splice(i, 1); el.classList.remove('selected'); }
+            else { 
+                if(obSelected.length >= 10) return alert("Máximo de 10 favoritos atingido.");
+                obSelected.push(id); el.classList.add('selected'); 
+            }
+            document.getElementById('obCount').innerText = obSelected.length;
+        }
+        window.nextOnboardingStep = () => {
+            if(obStep < maxObSteps) { obStep++; window.renderObStep(); }
+            else {
+                obSelected.forEach(id => { let m = db.find(x => x.id === id); if(m) m.favorite = true; });
+                window.CloudAPI.sync();
+                document.getElementById('onboardingView').style.display = 'none';
+                window.generateMatchup();
+            }
+        }
+
+        // 5. ARENA E REGRAS
+        window.getDecade = (year) => { return Math.floor(year / 10) * 10; }
+        window.toggleMenu = (e) => { e.stopPropagation(); document.getElementById('dropdownMenu').classList.toggle('show'); }
+        document.addEventListener('click', () => { document.getElementById('dropdownMenu').classList.remove('show'); });
+
+        window.toggleListStatus = (id, type, e) => {
+            if (e) e.stopPropagation();
+            const model = db.find(m => m.id === id);
+            if (model) {
+                if (type === 'fav') { model.favorite = !model.favorite; if(model.favorite) model.blocked = false; } 
+                else if (type === 'block') { model.blocked = !model.blocked; if(model.blocked) model.favorite = false; }
+                const idx = currentPair.findIndex(m => m.id === id);
+                if(idx !== -1) {
+                    document.getElementById(`fav-icon-${idx}`).className = `action-btn fav-btn ${model.favorite ? '' : 'empty'}`;
+                    document.getElementById(`block-icon-${idx}`).className = `action-btn block-btn ${model.blocked ? '' : 'empty'}`;
+                }
+                window.CloudAPI.sync();
+            }
+        }
+
+        window.resetTimer = () => {
+            clearInterval(timerInterval); clearTimeout(autoResolveTimer);
+            timeLeft = 60; isAutoResolving = false;
+            let badge = document.getElementById('vs-badge');
+            if(badge) { badge.innerText = "VS"; badge.classList.remove('auto'); }
+            const bar = document.getElementById('timerBar');
+            bar.style.transition = 'none'; bar.style.width = '100%';
+            setTimeout(() => {
+                bar.style.transition = 'width 1s linear';
+                timerInterval = setInterval(() => {
+                    timeLeft--; bar.style.width = (timeLeft / 60) * 100 + '%';
+                    if (timeLeft <= 0) window.generateMatchup();
+                }, 1000);
+            }, 50);
+        }
+
+        window.generateMatchup = () => {
+            if(db.length < 2) return; // Evita quebrar se a planilha estiver vazia
+            isProcessingVote = false;
+            let shuffled = [...db].sort(() => 0.5 - Math.random());
+            currentPair = [shuffled[0], shuffled[1]];
+            window.renderArena();
+            window.resetTimer();
+            window.checkAutoResolve();
+        }
+
+        window.renderArena = () => {
+            const container = document.getElementById('filmContainer');
+            container.innerHTML = `
+                <div class="card" id="card-0" onclick="handleCardClick(0)">
+                    <img src="${currentPair[0].img}" class="card-img" alt="">
+                    <div class="card-info">
+                        <div class="name-row">
+                            <div id="block-icon-0" class="action-btn block-btn ${currentPair[0].blocked ? '' : 'empty'}" onclick="toggleListStatus(${currentPair[0].id}, 'block', event)">🚫</div>
+                            <h3 class="movie-title">${currentPair[0].title}</h3>
+                            <div id="fav-icon-0" class="action-btn fav-btn ${currentPair[0].favorite ? '' : 'empty'}" onclick="toggleListStatus(${currentPair[0].id}, 'fav', event)">♥</div>
+                        </div>
+                        <p>${currentPair[0].director} • ${currentPair[0].year}</p>
+                    </div>
+                </div>
+                <div class="vs-badge" id="vs-badge">VS</div>
+                <div class="card" id="card-1" onclick="handleCardClick(1)">
+                    <img src="${currentPair[1].img}" class="card-img" alt="">
+                    <div class="card-info">
+                        <div class="name-row">
+                            <div id="block-icon-1" class="action-btn block-btn ${currentPair[1].blocked ? '' : 'empty'}" onclick="toggleListStatus(${currentPair[1].id}, 'block', event)">🚫</div>
+                            <h3 class="movie-title">${currentPair[1].title}</h3>
+                            <div id="fav-icon-1" class="action-btn fav-btn ${currentPair[1].favorite ? '' : 'empty'}" onclick="toggleListStatus(${currentPair[1].id}, 'fav', event)">♥</div>
+                        </div>
+                        <p>${currentPair[1].director} • ${currentPair[1].year}</p>
+                    </div>
+                </div>
+            `;
+        }
+
+        window.checkAutoResolve = () => {
+            let m0 = currentPair[0], m1 = currentPair[1];
+            let winnerIndex = -1;
+
+            let rate0 = m0.matches > 0 ? (m0.wins / m0.matches) : 0;
+            let losses0 = m0.matches - m0.wins;
+            let m0FavReady = m0.favorite && m0.wins >= 100 && rate0 > 0.9;
+            let m0BlockReady = m0.blocked && losses0 >= 100 && rate0 < 0.1;
+
+            let rate1 = m1.matches > 0 ? (m1.wins / m1.matches) : 0;
+            let losses1 = m1.matches - m1.wins;
+            let m1FavReady = m1.favorite && m1.wins >= 100 && rate1 > 0.9;
+            let m1BlockReady = m1.blocked && losses1 >= 100 && rate1 < 0.1;
+
+            if (m0FavReady && !m1FavReady) winnerIndex = 0;
+            else if (m1FavReady && !m0FavReady) winnerIndex = 1;
+            else if (m1BlockReady && !m0BlockReady) winnerIndex = 0;
+            else if (m0BlockReady && !m1BlockReady) winnerIndex = 1;
+            if (m0FavReady && m1BlockReady) winnerIndex = 0;
+            if (m1FavReady && m0BlockReady) winnerIndex = 1;
+
+            if (winnerIndex !== -1) {
+                isAutoResolving = true;
+                let loserIndex = winnerIndex === 0 ? 1 : 0;
+                document.getElementById(`card-${winnerIndex}`).classList.add('auto-win');
+                document.getElementById(`card-${loserIndex}`).classList.add('burned');
+                let badge = document.getElementById('vs-badge');
+                badge.innerText = "AUTO"; badge.classList.add('auto');
+                autoResolveTimer = setTimeout(() => { window.executeVote(winnerIndex); }, 3000);
+            }
+        }
+
+        window.handleCardClick = (index) => {
+            if (isProcessingVote) return;
+            if (isAutoResolving) {
+                clearTimeout(autoResolveTimer); isAutoResolving = false;
+                document.getElementById('vs-badge').innerText = "VS";
+                document.getElementById('vs-badge').classList.remove('auto');
+                document.getElementById('card-0').classList.remove('auto-win', 'burned');
+                document.getElementById('card-1').classList.remove('auto-win', 'burned');
+            }
+            window.executeVote(index);
+        }
+
+        window.executeVote = (winnerIndex) => {
+            isProcessingVote = true; clearInterval(timerInterval);
+            let loserIndex = winnerIndex === 0 ? 1 : 0;
+            document.getElementById(`card-${winnerIndex}`).classList.add('selected');
+            document.getElementById(`card-${loserIndex}`).classList.add('burned');
+
+            let winner = currentPair[winnerIndex];
+            let loser = currentPair[loserIndex];
+
+            winner.matches++; winner.wins++; loser.matches++;
+
+            const K = 32;
+            let expW = 1 / (1 + Math.pow(10, (loser.elo - winner.elo) / 400));
+            let expL = 1 / (1 + Math.pow(10, (winner.elo - loser.elo) / 400));
+            winner.elo += K * (1 - expW); loser.elo += K * (0 - expL);
+
+            window.CloudAPI.sync();
+            
+            matchCounter++;
+            if(matchCounter === 20 && !window.CloudAPI.currentUser) {
+                setTimeout(() => { window.openAuthModal(); }, 1000);
+            } else {
+                setTimeout(() => { window.generateMatchup(); }, 1000);
+            }
+        }
+
+        // 6. NAVEGAÇÃO E RANKINGS
+        window.showTab = (view) => {
+            document.getElementById('dropdownMenu').classList.remove('show');
+            document.getElementById('arenaView').style.display = 'none';
+            document.getElementById('rankingView').style.display = 'none';
+            document.getElementById('prefsView').style.display = 'none';
+            clearInterval(timerInterval); clearTimeout(autoResolveTimer);
+
+            if (view === 'arena') {
+                document.getElementById('arenaView').style.display = 'flex';
+                window.generateMatchup();
+            } else if (view === 'prefs') {
+                document.getElementById('prefsView').style.display = 'block';
+                window.renderPreferences();
+            } else {
+                activeRankingList = view;
+                document.getElementById('rankingView').style.display = 'block';
+                window.setupRankingFilters();
+            }
+        }
+
+        window.renderPreferences = () => {
+            const container = document.getElementById('prefsContent');
+            let eliteMovies = db.filter(m => m.matches > 0 && (m.wins / m.matches) > 0.8);
+
+            if (eliteMovies.length === 0) {
+                container.innerHTML = `<p style="text-align:center; color:#aaa; margin-top:40px;">Continue duelando. Resultados aparecem quando você atinge 80% de lealdade em seus filmes.</p>`;
+                return;
+            }
+
+            let stats = { genre: {}, director: {}, country: {}, decade: {} };
+            eliteMovies.forEach(m => {
+                stats.genre[m.genre] = (stats.genre[m.genre] || 0) + 1;
+                stats.director[m.director] = (stats.director[m.director] || 0) + 1;
+                stats.country[m.country] = (stats.country[m.country] || 0) + 1;
+                let dec = window.getDecade(m.year) + "s";
+                stats.decade[dec] = (stats.decade[dec] || 0) + 1;
+            });
+
+            const getTop = (obj) => {
+                let sorted = Object.entries(obj).sort((a, b) => b[1] - a[1]);
+                return sorted.length > 0 ? sorted[0][0] : '...';
+            };
+
+            container.innerHTML = `
+                <div class="summary-cards">
+                    <div class="summary-card"><div class="summary-label">Você gosta de</div><div class="summary-value">${getTop(stats.genre)}</div></div>
+                    <div class="summary-card"><div class="summary-label">Seu diretor favorito é</div><div class="summary-value">${getTop(stats.director)}</div></div>
+                    <div class="summary-card"><div class="summary-label">Seu país preferido é</div><div class="summary-value">${getTop(stats.country)}</div></div>
+                    <div class="summary-card"><div class="summary-label">Sua década favorita é</div><div class="summary-value">${getTop(stats.decade)}</div></div>
+                </div>
+            `;
+        }
+
+        window.setupRankingFilters = () => {
+            const ctrl = document.getElementById('filterControls');
+            const catSelect = document.getElementById('catSelect');
+            if (activeRankingList === 'favs' || activeRankingList === 'blocked') {
+                ctrl.style.display = 'none';
+                document.getElementById('rankingTitle').innerText = activeRankingList === 'favs' ? 'Filmes Favoritos' : 'Rejeitados (Bloqueados)';
+                window.renderRankingTable();
+            } else if (activeRankingList === 'lealdade') {
+                ctrl.style.display = 'none';
+                document.getElementById('rankingTitle').innerText = 'Rank de Lealdade Pessoal';
+                window.renderRankingTable();
+            } else {
+                ctrl.style.display = 'flex';
+                document.getElementById('rankingTitle').innerText = 'Rankings Dinâmicos';
+                catSelect.value = 'geral';
+                window.updateSubCategories();
+            }
+        }
+
+        window.updateSubCategories = () => {
+            const cat = document.getElementById('catSelect').value;
+            const sub = document.getElementById('subCatSelect');
+            if (cat === 'geral') { sub.style.display = 'none'; window.renderRankingTable(); return; }
+            sub.style.display = 'block'; sub.innerHTML = '';
+            let uniqueVals = new Set();
+            db.forEach(m => {
+                if (cat === 'genre') uniqueVals.add(m.genre);
+                if (cat === 'director') uniqueVals.add(m.director);
+                if (cat === 'country') uniqueVals.add(m.country);
+                if (cat === 'decade') uniqueVals.add(window.getDecade(m.year) + "s");
+            });
+            Array.from(uniqueVals).sort().forEach(val => { sub.innerHTML += `<option value="${val}">${val}</option>`; });
+            window.renderRankingTable();
+        }
+
+        window.renderRankingTable = () => {
+            const tbody = document.getElementById('rankingBody');
+            const thead = document.getElementById('rankingHead');
+            let data = [...db];
+            let isManageList = (activeRankingList === 'favs' || activeRankingList === 'blocked');
+            
+            if (isManageList) {
+                thead.innerHTML = `<tr><th>Pos</th><th>Filme</th><th>Ação</th></tr>`;
+                data = data.filter(m => activeRankingList === 'favs' ? m.favorite : m.blocked);
+                data.sort((a, b) => b.elo - a.elo);
+            } else if (activeRankingList === 'lealdade') {
+                thead.innerHTML = `<tr><th>Pos</th><th>Filme</th><th>Win Rate</th></tr>`;
+                data = data.filter(m => m.matches > 0);
+                data.sort((a, b) => (b.wins/b.matches) - (a.wins/a.matches));
+            } else {
+                thead.innerHTML = `<tr><th>Pos</th><th>Filme</th><th>Elo</th></tr>`;
+                const cat = document.getElementById('catSelect').value;
+                if (cat !== 'geral') {
+                    const subVal = document.getElementById('subCatSelect').value;
+                    if (cat === 'genre') data = data.filter(m => m.genre === subVal);
+                    if (cat === 'director') data = data.filter(m => m.director === subVal);
+                    if (cat === 'country') data = data.filter(m => m.country === subVal);
+                    if (cat === 'decade') data = data.filter(m => window.getDecade(m.year) + "s" === subVal);
+                }
+                data.sort((a, b) => b.elo - a.elo);
+            }
+
+            tbody.innerHTML = '';
+            if (data.length === 0) { tbody.innerHTML = `<tr><td colspan="3" style="text-align:center;">Nenhum registro.</td></tr>`; return; }
+
+            data.forEach((m, index) => {
+                let cell3 = '';
+                if(isManageList) {
+                    cell3 = `<button class="remove-btn" onclick="window.toggleListStatus(${m.id}, '${activeRankingList === 'favs' ? 'fav' : 'block'}'); window.renderRankingTable()">Remover</button>`;
+                } else if (activeRankingList === 'lealdade') {
+                    cell3 = `${Math.round((m.wins/m.matches)*100)}% <span style="color:#aaa;font-size:10px;">(${m.wins}/${m.matches})</span>`;
+                } else {
+                    cell3 = Math.round(m.elo);
+                }
+
+                tbody.innerHTML += `
+                    <tr>
+                        <td style="font-weight:bold; color:var(--primary);">#${index + 1}</td>
+                        <td style="font-weight:bold;">${m.title} <span style="color:#aaa;font-weight:normal;">(${m.year})</span></td>
+                        <td>${cell3}</td>
+                    </tr>
+                `;
+            });
+        }
+
+        // START!
+        window.onload = () => { loadMoviesFromSheet(); };
+    </script>
+</body>
+</html>
